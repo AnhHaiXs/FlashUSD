@@ -1,0 +1,219 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("FLASHUSD_DATABASE_URL")
+}
+
+enum AccountRole {
+  USER
+  MERCHANT
+  ADMIN
+}
+
+enum TransferStatus {
+  CREATED
+  SUBMITTED
+  CONFIRMED
+  FAILED
+}
+
+enum PaymentStatus {
+  CREATED
+  ACTIVE
+  PROCESSING
+  CONFIRMED
+  FAILED
+  EXPIRED
+}
+
+enum RefundStatus {
+  REQUESTED
+  PROCESSING
+  CONFIRMED
+  FAILED
+}
+
+enum PayoutBatchStatus {
+  RECEIVED
+  VALIDATING
+  PROCESSING
+  COMPLETED
+  COMPLETED_WITH_ERRORS
+  FAILED
+}
+
+enum WebhookDeliveryStatus {
+  SCHEDULED
+  RETRYING
+  DELIVERED
+  DEAD_LETTERED
+}
+
+model Account {
+  id        String      @id @default(cuid())
+  email     String      @unique
+  role      AccountRole
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  wallets   Wallet[]
+}
+
+model Wallet {
+  id           String   @id @default(cuid())
+  accountId    String
+  account      Account  @relation(fields: [accountId], references: [id])
+  address      String   @unique
+  balanceUsdc  Decimal  @db.Decimal(20, 6)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([accountId], map: "idx_wallets_account_id")
+}
+
+model Transfer {
+  id              String         @id @default(cuid())
+  senderAccountId String
+  recipient       String
+  amountUsdc      Decimal        @db.Decimal(20, 6)
+  feeUsdc         Decimal        @db.Decimal(20, 6)
+  netUsdc         Decimal        @db.Decimal(20, 6)
+  note            String?
+  status          TransferStatus
+  stateTimeline   Json
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([senderAccountId], map: "idx_transfers_sender_account_id")
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  merchantAccountId String
+  payerAccountId    String?
+  amountUsdc        Decimal       @db.Decimal(20, 6)
+  status            PaymentStatus
+  expiresAt         DateTime
+  metadata          Json?
+  checkoutToken     String        @unique
+  stateTimeline     Json
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([merchantAccountId], map: "idx_payments_merchant_account_id")
+}
+
+model Refund {
+  id          String       @id @default(cuid())
+  paymentId   String
+  amountUsdc  Decimal      @db.Decimal(20, 6)
+  status      RefundStatus
+  reason      String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([paymentId], map: "idx_refunds_payment_id")
+}
+
+model PayoutBatch {
+  id           String            @id @default(cuid())
+  merchantId   String
+  status       PayoutBatchStatus
+  totalItems   Int
+  successItems Int
+  failedItems  Int
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  items        PayoutItem[]
+}
+
+model PayoutItem {
+  id            String      @id @default(cuid())
+  payoutBatchId String
+  payoutBatch   PayoutBatch @relation(fields: [payoutBatchId], references: [id])
+  recipient     String
+  amountUsdc    Decimal     @db.Decimal(20, 6)
+  status        String
+  errorCode     String?
+  createdAt     DateTime    @default(now())
+
+  @@index([payoutBatchId], map: "idx_payout_items_batch_id")
+}
+
+model WebhookEndpoint {
+  id            String   @id @default(cuid())
+  merchantId    String
+  url           String
+  secretHash    String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([merchantId, url], map: "uq_webhook_endpoint_merchant_url")
+}
+
+model WebhookDelivery {
+  id               String                @id @default(cuid())
+  eventId          String
+  endpointId       String
+  endpointUrl      String
+  payloadJson      Json
+  signature        String
+  status           WebhookDeliveryStatus
+  attemptCount     Int                   @default(0)
+  nextAttemptAt    DateTime?
+  lastResponseCode Int?
+  lastError        String?
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+
+  @@index([eventId], map: "idx_webhook_deliveries_event_id")
+  @@index([status, nextAttemptAt], map: "idx_webhook_deliveries_status_next_attempt")
+}
+
+model OutboxEvent {
+  id            String   @id @default(cuid())
+  aggregateType String
+  aggregateId   String
+  eventType     String
+  payloadJson   Json
+  status        String   @default("pending")
+  publishedAt   DateTime?
+  createdAt     DateTime @default(now())
+
+  @@index([status, createdAt], map: "idx_outbox_events_status_created")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  objectType String
+  objectId   String
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([objectType, objectId], map: "idx_audit_logs_object")
+}
+
+model IdempotencyKey {
+  id             String   @id @default(cuid())
+  scope          String
+  key            String
+  requestHash    String
+  responseJson   Json
+  resourceId     String
+  createdAt      DateTime @default(now())
+
+  @@unique([scope, key], map: "uq_idempotency_scope_key")
+}
+
+model ApiKey {
+  id            String   @id @default(cuid())
+  ownerAccountId String
+  keyHash       String
+  keyPrefix     String
+  revokedAt     DateTime?
+  createdAt     DateTime @default(now())
+}

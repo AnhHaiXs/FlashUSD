@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-bg: #f6f8fb;
+  --color-surface: #ffffff;
+  --color-surface-alt: #eef2f8;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #334155;
+  --color-text-muted: #64748b;
+  --color-brand-500: #0b63f6;
+  --color-brand-600: #0952ca;
+  --color-brand-700: #073f9c;
+  --color-success-500: #16a34a;
+  --color-warning-500: #d97706;
+  --color-error-500: #dc2626;
+  --color-info-500: #0284c7;
+  --color-border: #d8e0ec;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: radial-gradient(circle at top right, #dbeafe 0%, #f6f8fb 45%, #edf3ff 100%);
+  color: var(--color-text-primary);
+}
+
+input,
+select,
+textarea,
+option {
+  color: #0f172a;
+  -webkit-text-fill-color: #0f172a;
+  background-color: #ffffff;
+}

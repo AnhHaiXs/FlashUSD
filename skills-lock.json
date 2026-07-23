@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "skills": {
+    "bridge-stablecoin": {
+      "source": "circlefin/skills",
+      "sourceType": "github",
+      "skillPath": "plugins/circle/skills/bridge-stablecoin/SKILL.md",
+      "computedHash": "89f281209be02492992ed3fe03b3c7383b8ab10058c98719c899cab9540c6b0c"
+    },
+    "swap-tokens": {
+      "source": "circlefin/skills",
+      "sourceType": "github",
+      "skillPath": "plugins/circle/skills/swap-tokens/SKILL.md",
+      "computedHash": "eb86c36dbe3aec36c15cc875e0627919cef832da058e0111608cabca033d0a53"
+    },
+    "use-user-controlled-wallets": {
+      "source": "circlefin/skills",
+      "sourceType": "github",
+      "skillPath": "plugins/circle/skills/use-user-controlled-wallets/SKILL.md",
+      "computedHash": "b1f113ddd5b327ac93d85e17464b6d7e8ae71b9defa97961d27d09aaf4667be8"
+    }
+  }
+}
